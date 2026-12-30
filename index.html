@@ -6,9 +6,9 @@
 <title>Padhai Diary</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#3346c9">
+<meta name="theme-color" content="#6d3fd1">
 <style>
-:root{--bg:#eef2fb;--card:#fff;--ink:#1c2340;--mute:#626b8a;--line:#d5dcee;--blue:#3346c9;--weak:#c0392b;--mid:#a86b00;--strong:#1e7d52;color-scheme:light}
+:root{--bg:#fff5ee;--card:#fff;--ink:#1c2340;--mute:#626b8a;--line:#ecdcea;--blue:#6d3fd1;--weak:#c0392b;--mid:#a86b00;--strong:#1e7d52;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#12162a;--card:#1b2140;--ink:#eef0fa;--mute:#a3abca;--line:#333b63;--blue:#93a2ff;--weak:#ff8a7c;--mid:#f0b64d;--strong:#62d29c;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
@@ -31,16 +31,36 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);b
 nav button{border:0;margin:0}
 nav button[aria-current=true]{color:var(--blue);font-weight:700}
 svg{width:100%;height:auto;fill:var(--mute);font-size:11px}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;height:46px;text-align:left}
+input::-webkit-date-and-time-value{text-align:left;margin:0}
+header{background:linear-gradient(135deg,#6d3fd1,#c2367a 60%,#c75314);color:#fff;border-radius:18px;padding:18px 16px 8px;margin-bottom:12px}
+header h1{margin:0}
+header p{margin:2px 0 12px}
+header input{background:#fff;color:#2b1f47;border:0;font-weight:600;color-scheme:light}
+[data-tab] section:nth-of-type(1){border-top:5px solid #6d3fd1}
+[data-tab] section:nth-of-type(2){border-top:5px solid #e0662a}
+.go{background:linear-gradient(135deg,#6d3fd1,#b02f86);color:#fff}
+#hello{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:center;padding:28px;background:linear-gradient(160deg,#4b2aa8,#a82d72 60%,#b84a10);color:#fff;text-align:center}
+#hello[hidden]{display:none}
+#quote{font-size:1.45rem;font-weight:700;line-height:1.4}
+#hello button{background:#fff;color:#4b2aa8;border:0;font-weight:700;margin-top:24px}
 </style>
 </head>
 <body>
+<div id="hello" role="dialog" aria-label="Exam thought">
+<p>UPSC and MPPSC</p>
+<p id="quote"></p>
+<button id="start">Start studying</button>
+</div>
 <main>
-<h1>Padhai Diary</h1>
-<input type="date" id="day" aria-label="Date">
+<header><h1>Padhai Diary</h1>
+<p>One day, one step closer.</p>
+<input type="date" id="day" aria-label="Date"></header>
 
 <div data-tab="today">
 <section><h2>Tasks for the day</h2>
 <input id="task" placeholder="What do you need to do?">
+<small>Time (optional)</small>
 <div class="row"><input type="time" id="time" aria-label="Time"><button class="go" id="addTask">Add task</button></div>
 <ul id="tasks"></ul></section>
 <section><h2>Night note</h2>
@@ -155,6 +175,19 @@ $('import').onchange=async e=>{
   }catch(err){alert('This file is not a Padhai Diary backup.')}
   e.target.value=''};
 render();
+const QUOTES=[
+'UPSC Civil Services has three stages: Prelims, Mains and Interview. Prepare for Mains from day one.',
+'UPSC Prelims CSAT is qualifying: you need 33%. Don’t ignore its practice.',
+'UPSC Prelims cuts one-third of a question’s marks for a wrong answer. Guess with care.',
+'UPSC Mains written papers that count for merit total 1750 marks. Practise writing daily.',
+'MPPSC State Service selection has three stages: Prelims, Mains and Interview.',
+'For MPPSC, give Madhya Pradesh GK its own slot every day.',
+'MP GK: Madhya Pradesh was formed on 1 November 1956.',
+'MP GK: The Narmada rises at Amarkantak.',
+'Polity: The Constitution was adopted on 26 November 1949.',
+'Revise yesterday’s topic before starting a new one. Small revisions build strong memory.'];
+$('quote').textContent=QUOTES[Math.floor(Math.random()*QUOTES.length)];
+$('start').onclick=()=>$('hello').hidden=true;
 navigator.serviceWorker?.register('sw.js').catch(()=>{});
 </script>
 </body>

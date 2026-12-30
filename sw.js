@@ -1,4 +1,4 @@
-const C='padhai-v1';
+const C='padhai-v2';
 const FILES=['./','index.html','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES))));
 // Try the network first so updates show up; use the saved copy when offline.
