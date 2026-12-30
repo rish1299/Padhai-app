@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Padhai Diary</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#3346c9">
+<style>
+:root{--bg:#eef2fb;--card:#fff;--ink:#1c2340;--mute:#626b8a;--line:#d5dcee;--blue:#3346c9;--weak:#c0392b;--mid:#a86b00;--strong:#1e7d52;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#12162a;--card:#1b2140;--ink:#eef0fa;--mute:#a3abca;--line:#333b63;--blue:#93a2ff;--weak:#ff8a7c;--mid:#f0b64d;--strong:#62d29c;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:16px 16px 90px}
+h1{font-size:1.6rem;margin:4px 0 12px}
+h2{font-size:1.05rem;margin:0 0 8px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+input,textarea,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px;width:100%;margin-bottom:8px}
+button{cursor:pointer}
+.go{background:var(--blue);color:var(--card);border:0;font-weight:600}
+.row{display:flex;gap:8px}
+ul{list-style:none;padding:0;margin:0}
+li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+li span{flex:1;overflow-wrap:anywhere}
+li input{width:20px;height:20px;margin:0}
+li button{width:auto;margin:0;padding:2px 10px}
+.done{text-decoration:line-through;color:var(--mute)}
+small,.empty{color:var(--mute)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{border:0;margin:0}
+nav button[aria-current=true]{color:var(--blue);font-weight:700}
+svg{width:100%;height:auto;fill:var(--mute);font-size:11px}
+</style>
+</head>
+<body>
+<main>
+<h1>Padhai Diary</h1>
+<input type="date" id="day" aria-label="Date">
+
+<div data-tab="today">
+<section><h2>Tasks for the day</h2>
+<input id="task" placeholder="What do you need to do?">
+<div class="row"><input type="time" id="time" aria-label="Time"><button class="go" id="addTask">Add task</button></div>
+<ul id="tasks"></ul></section>
+<section><h2>Night note</h2>
+<textarea id="note" rows="4" placeholder="What did you get done today?"></textarea>
+<small>Saves as you type</small></section>
+</div>
+
+<div data-tab="scores" hidden>
+<section><h2>Add a test score</h2>
+<input id="subject" placeholder="Subject or test name">
+<div class="row"><input type="number" id="got" placeholder="Marks" min="0"><input type="number" id="max" placeholder="Out of" min="1"></div>
+<input id="lack" placeholder="Where did you lose marks?">
+<button class="go" id="addScore">Add score</button></section>
+<section><h2>Analysis</h2>
+<select id="filter" aria-label="Subject filter"></select>
+<div id="chart"></div>
+<ul id="scores"></ul></section>
+</div>
+
+<div data-tab="topics" hidden>
+<section><h2>Add a topic</h2>
+<input id="topic" placeholder="Topic name">
+<select id="level" aria-label="Level"><option value="weak">Weak</option><option value="mid">Mid-range</option><option value="strong">Strong</option></select>
+<button class="go" id="addTopic">Add topic</button></section>
+<div id="topics"></div>
+</div>
+
+<section><h2>Backup</h2>
+<small>Data stays only in this browser. Download a backup now and then.</small>
+<button id="export">Download backup</button>
+<label>Restore from backup<input type="file" id="import" accept=".json"></label></section>
+</main>
+<nav><button data-go="today" aria-current="true">Today</button><button data-go="scores">Scores</button><button data-go="topics">Topics</button></nav>
+
+<script>
+const $=id=>document.getElementById(id);
+const KEY='padhai-diary';
+navigator.storage?.persist?.().catch(()=>{});
+let data={tasks:[],notes:{},scores:[],topics:[]};
+try{data={...data,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const now=new Date();
+$('day').value=new Date(now-now.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const del=(list,id)=>`<button data-del="${list}" data-id="${id}" aria-label="Delete">✕</button>`;
+const empty=t=>`<li class="empty">${t}</li>`;
+
+function render(){
+  const day=$('day').value;
+  $('tasks').innerHTML=data.tasks.filter(t=>t.day===day).sort((a,b)=>a.time.localeCompare(b.time))
+    .map(t=>`<li><input type="checkbox" data-check="${t.id}" ${t.done?'checked':''} aria-label="Done"><span class="${t.done?'done':''}">${esc(t.text)} <small>${esc(t.time)}</small></span>${del('tasks',t.id)}</li>`).join('')||empty('No tasks yet. Add your first one above.');
+  $('note').value=data.notes[day]||'';
+
+  const sel=$('filter').value;
+  const names=[...new Set(data.scores.map(s=>s.subject))];
+  $('filter').innerHTML='<option value="">All subjects</option>'+names.map(n=>`<option>${esc(n)}</option>`).join('');
+  $('filter').value=names.includes(sel)?sel:'';
+  const list=data.scores.filter(s=>!$('filter').value||s.subject===$('filter').value).sort((a,b)=>a.day.localeCompare(b.day));
+  drawChart(list.slice(-10));
+  $('scores').innerHTML=[...list].reverse().map(s=>`<li><span>${esc(s.subject)}: ${s.got}/${s.max}<br><small>${s.day}${s.lack?', weak in: '+esc(s.lack):''}</small></span>${del('scores',s.id)}</li>`).join('');
+
+  $('topics').innerHTML=[['weak','Weak topics'],['mid','Mid-range topics'],['strong','Strong topics']].map(([k,title])=>{
+    const items=data.topics.filter(t=>t.level===k).map(t=>`<li><span>${esc(t.name)}</span><button data-move="${t.id}">Change level</button>${del('topics',t.id)}</li>`).join('');
+    return `<section style="border-left:6px solid var(--${k})"><h2 style="color:var(--${k})">${title}</h2><ul>${items||empty('Nothing here yet.')}</ul></section>`}).join('');
+}
+
+function drawChart(l){
+  if(!l.length){$('chart').innerHTML='<p class="empty">Add a score to see your chart.</p>';return}
+  const w=300/l.length;
+  $('chart').innerHTML='<svg viewBox="0 0 300 150" role="img" aria-label="Last scores in percent">'+l.map((s,i)=>{
+    const p=Math.round(s.got/s.max*100),h=p*1.1,x=i*w+w*.15,c=p<50?'weak':p<75?'mid':'strong';
+    return `<rect x="${x}" y="${130-h}" width="${w*.7}" height="${h}" rx="3" style="fill:var(--${c})"/><text x="${x+w*.35}" y="${125-h}" text-anchor="middle">${p}%</text><text x="${x+w*.35}" y="145" text-anchor="middle">${s.day.slice(8)}/${s.day.slice(5,7)}</text>`}).join('')+'</svg>';
+}
+
+$('addTask').onclick=()=>{
+  const text=$('task').value.trim();if(!text)return;
+  data.tasks.push({id:Date.now(),day:$('day').value,text,time:$('time').value,done:false});
+  $('task').value=$('time').value='';save();render()};
+$('addScore').onclick=()=>{
+  const subject=$('subject').value.trim(),got=+$('got').value,max=+$('max').value;
+  if(!subject||$('got').value===''||max<=0||got<0||got>max){alert('Enter a subject, and marks between 0 and the total.');return}
+  data.scores.push({id:Date.now(),day:$('day').value,subject,got,max,lack:$('lack').value.trim()});
+  $('subject').value=$('got').value=$('max').value=$('lack').value='';save();render()};
+$('addTopic').onclick=()=>{
+  const name=$('topic').value.trim();if(!name)return;
+  data.topics.push({id:Date.now(),name,level:$('level').value});
+  $('topic').value='';save();render()};
+$('note').oninput=()=>{data.notes[$('day').value]=$('note').value;save()};
+$('day').onchange=$('filter').onchange=render;
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button,input[type=checkbox]');if(!b)return;
+  const d=b.dataset;
+  if(d.go){
+    document.querySelectorAll('[data-tab]').forEach(t=>t.hidden=t.dataset.tab!==d.go);
+    document.querySelectorAll('nav button').forEach(n=>n.setAttribute('aria-current',n===b));return}
+  if(d.check){const t=data.tasks.find(t=>t.id==d.check);t.done=b.checked}
+  else if(d.move){const t=data.topics.find(t=>t.id==d.move);t.level={weak:'mid',mid:'strong',strong:'weak'}[t.level]}
+  else if(d.del){if(!confirm('Delete this?'))return;data[d.del]=data[d.del].filter(x=>x.id!=d.id)}
+  else return;
+  save();render()});
+
+$('export').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  a.download='padhai-backup.json';a.click()};
+$('import').onchange=async e=>{
+  try{
+    const d=JSON.parse(await e.target.files[0].text());
+    if(!['tasks','scores','topics'].every(k=>Array.isArray(d[k])))throw 0;
+    if(confirm('Replace current data with this backup?')){data={notes:{},...d};save();render()}
+  }catch(err){alert('This file is not a Padhai Diary backup.')}
+  e.target.value=''};
+render();
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
